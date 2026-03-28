@@ -1,0 +1,956 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>The AI Bottleneck Is Your Keyboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,400;0,6..96,500;0,6..96,700;0,6..96,900;1,6..96,400;1,6..96,500&family=Hanken+Grotesk:wght@300;400;500;600;700&family=DM+Mono:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #08080d;
+    --bg-subtle: #0e0e15;
+    --text: #ede8df;
+    --text-dim: #8a857d;
+    --text-muted: #4a473f;
+    --accent-gold: #c8a45e;
+    --accent-sage: #7d9a7e;
+    --accent-steel: #6b8cae;
+    --accent-terra: #c47d5e;
+    --accent-lavender: #9b8ec4;
+    --accent-recap: #b8a080;
+    --nav-width: 200px;
+    --font-display: 'Bodoni Moda', serif;
+    --font-body: 'Hanken Grotesk', sans-serif;
+    --font-mono: 'DM Mono', monospace;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  html, body {
+    width: 100%; height: 100%;
+    overflow: hidden;
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font-body);
+  }
+
+  body::after {
+    content: '';
+    position: fixed;
+    inset: 0;
+    opacity: 0.025;
+    pointer-events: none;
+    z-index: 9999;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    background-size: 256px 256px;
+  }
+
+  .presentation {
+    display: flex;
+    width: 100%;
+    height: 100%;
+  }
+
+  /* ── Left nav ── */
+  .chapter-nav {
+    width: var(--nav-width);
+    min-width: var(--nav-width);
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding: 40px 0 40px 28px;
+    position: relative;
+    z-index: 10;
+  }
+
+  .chapter-nav-inner {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .nav-track {
+    position: absolute;
+    left: 5px;
+    top: 5px;
+    bottom: 5px;
+    width: 1px;
+    background: var(--text-muted);
+    opacity: 0.3;
+  }
+
+  .nav-track-fill {
+    position: absolute;
+    left: 5px;
+    top: 5px;
+    width: 1px;
+    height: 0;
+    background: var(--text-dim);
+    transition: height 0.5s cubic-bezier(0.4, 0, 0.2, 1), top 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  .chapter-item {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 12px 0;
+    cursor: pointer;
+    transition: all 0.3s ease;
+  }
+
+  .chapter-dot {
+    width: 11px;
+    height: 11px;
+    min-width: 11px;
+    border-radius: 50%;
+    border: 1.5px solid var(--text-muted);
+    background: transparent;
+    transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+    position: relative;
+    z-index: 2;
+  }
+
+  .chapter-item.active .chapter-dot {
+    border-color: var(--text);
+    background: var(--text);
+    transform: scale(1.15);
+  }
+
+  .chapter-item.visited .chapter-dot {
+    border-color: var(--text-dim);
+    background: var(--text-dim);
+  }
+
+  .chapter-label {
+    font-family: var(--font-body);
+    font-size: 11px;
+    font-weight: 400;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    transition: color 0.3s ease;
+    line-height: 1.3;
+  }
+
+  .chapter-item.active .chapter-label {
+    color: var(--text);
+    font-weight: 500;
+  }
+
+  .chapter-item.visited .chapter-label {
+    color: var(--text-dim);
+  }
+
+  /* ── Slide counter ── */
+  .slide-counter {
+    position: fixed;
+    top: 32px;
+    right: 40px;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    font-weight: 300;
+    color: var(--text-muted);
+    letter-spacing: 0.1em;
+    z-index: 100;
+  }
+
+  /* ── Slide area ── */
+  .slide-area {
+    flex: 1;
+    height: 100%;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .slide {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding: 60px 80px 60px 40px;
+    opacity: 0;
+    transform: translateY(8px);
+    transition: opacity 0.5s ease, transform 0.5s ease;
+    pointer-events: none;
+  }
+
+  .slide.active {
+    opacity: 1;
+    transform: translateY(0);
+    pointer-events: auto;
+  }
+
+  /* ── Typography ── */
+  .slide-headline {
+    font-family: var(--font-display);
+    font-weight: 400;
+    font-size: 52px;
+    line-height: 1.15;
+    letter-spacing: -0.01em;
+    margin-bottom: 20px;
+  }
+
+  .slide-subhead {
+    font-family: var(--font-body);
+    font-weight: 300;
+    font-size: 20px;
+    line-height: 1.5;
+    color: var(--text-dim);
+    max-width: 580px;
+  }
+
+  .big-number {
+    font-family: var(--font-display);
+    font-weight: 900;
+    line-height: 0.9;
+    letter-spacing: -0.03em;
+  }
+
+  .label {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    font-weight: 300;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+
+  .accent { color: var(--current-accent); }
+
+  .thin-rule {
+    width: 48px;
+    height: 1px;
+    background: var(--text-muted);
+    margin: 24px 0;
+  }
+
+  /* ── Prompt display ── */
+  .prompt-block {
+    background: rgba(255,255,255,0.03);
+    border-left: 2px solid var(--current-accent);
+    padding: 28px 32px;
+    border-radius: 0 6px 6px 0;
+    font-family: var(--font-body);
+    font-size: 17px;
+    font-weight: 300;
+    line-height: 1.75;
+    color: var(--text);
+    max-width: 700px;
+  }
+
+  .prompt-block .prompt-highlight {
+    color: var(--current-accent);
+    font-weight: 500;
+  }
+
+  .prompt-block .prompt-swap {
+    background: rgba(255,255,255,0.06);
+    padding: 1px 8px;
+    border-radius: 3px;
+    font-family: var(--font-mono);
+    font-size: 14px;
+    color: var(--current-accent);
+  }
+
+  /* ── Recap ── */
+  .recap-item {
+    opacity: 0;
+    transform: translateY(12px);
+    transition: opacity 0.4s ease, transform 0.4s ease;
+    margin-bottom: 28px;
+  }
+
+  .recap-item.revealed {
+    opacity: 0.2;
+    transform: translateY(0);
+  }
+
+  .recap-item.revealed.current {
+    opacity: 1;
+  }
+
+  .recap-number {
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 16px;
+    color: var(--accent-recap);
+    margin-bottom: 4px;
+    transition: opacity 0.4s ease;
+  }
+
+  .recap-text {
+    font-family: var(--font-body);
+    font-weight: 300;
+    font-size: 20px;
+    color: var(--text);
+    line-height: 1.4;
+    transition: opacity 0.4s ease;
+  }
+
+  /* ── VS layout ── */
+  .vs-layout {
+    display: flex;
+    align-items: center;
+    gap: 60px;
+  }
+
+  .vs-side {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+  }
+
+  .vs-divider {
+    width: 1px;
+    height: 180px;
+    background: var(--text-muted);
+    opacity: 0.3;
+    position: relative;
+  }
+
+  .vs-divider::after {
+    content: 'vs';
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--text-muted);
+    background: var(--bg);
+    padding: 8px 0;
+    letter-spacing: 0.1em;
+  }
+
+  /* ── Dictation example ── */
+  .dictation-example {
+    background: rgba(255,255,255,0.02);
+    border: 1px solid rgba(255,255,255,0.05);
+    border-radius: 6px;
+    padding: 28px 32px;
+    max-width: 720px;
+    position: relative;
+  }
+
+  .dictation-example::before {
+    content: '🎙';
+    position: absolute;
+    top: -14px;
+    left: 24px;
+    font-size: 20px;
+    background: var(--bg);
+    padding: 0 8px;
+  }
+
+  .dictation-example p {
+    font-family: var(--font-body);
+    font-weight: 300;
+    font-size: 17px;
+    line-height: 1.75;
+    color: var(--text);
+  }
+
+  .dictation-example .dict-highlight {
+    color: var(--current-accent);
+    font-weight: 400;
+  }
+
+  .dictation-meta {
+    margin-top: 16px;
+    display: flex;
+    gap: 24px;
+  }
+
+  .dictation-meta span {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--text-dim);
+    letter-spacing: 0.05em;
+  }
+
+  /* ── Multiplier grid ── */
+  .multiplier-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 20px;
+    max-width: 700px;
+  }
+
+  .multiplier-item {
+    padding: 20px 16px;
+    text-align: center;
+    border-radius: 4px;
+    background: rgba(255,255,255,0.02);
+    border: 1px solid rgba(255,255,255,0.05);
+  }
+
+  .multiplier-item .mi-label {
+    font-family: var(--font-body);
+    font-weight: 300;
+    font-size: 14px;
+    color: var(--text-dim);
+    margin-bottom: 6px;
+  }
+
+  .multiplier-item .mi-boost {
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 20px;
+    color: var(--current-accent);
+  }
+
+  /* ── Logo grid ── */
+  .logo-grid {
+    display: flex;
+    gap: 48px;
+    align-items: flex-start;
+  }
+
+  .logo-group {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .logo-group-label {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+  }
+
+  .logo-row {
+    display: flex;
+    gap: 20px;
+    align-items: center;
+  }
+
+  .logo-placeholder {
+    width: 56px;
+    height: 56px;
+    border-radius: 14px;
+    border: 1px solid rgba(255,255,255,0.06);
+    background: rgba(255,255,255,0.02);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+  }
+
+  .logo-placeholder img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+
+  .logo-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .logo-label {
+    font-family: var(--font-mono);
+    font-size: 9px;
+    letter-spacing: 0.04em;
+    color: var(--text-dim);
+    text-align: center;
+    line-height: 1.3;
+  }
+
+  .logo-divider {
+    width: 1px;
+    height: 72px;
+    background: var(--text-muted);
+    opacity: 0.2;
+    margin-top: 28px;
+  }
+</style>
+</head>
+<body>
+<div class="presentation">
+
+  <nav class="chapter-nav">
+    <div class="chapter-nav-inner" id="chapterNav">
+      <div class="nav-track"></div>
+      <div class="nav-track-fill" id="navTrackFill"></div>
+    </div>
+  </nav>
+
+  <div class="slide-counter" id="slideCounter"></div>
+
+  <div class="slide-area" id="slideArea">
+
+    <!-- ═══════════ CH1: THE EDITING TAX ═══════════ -->
+
+    <!-- Slide 1: 40 vs 150 -->
+    <div class="slide" data-chapter="0" style="--current-accent: var(--accent-gold);">
+      <div class="vs-layout">
+        <div class="vs-side">
+          <div class="label" style="color: var(--text-muted); margin-bottom: 16px;">Typing</div>
+          <div class="big-number" style="font-size: 110px; color: var(--text-muted);">40</div>
+          <div class="label" style="color: var(--text-muted); margin-top: 12px;">words / min</div>
+        </div>
+        <div class="vs-divider"></div>
+        <div class="vs-side">
+          <div class="label" style="color: var(--accent-gold); margin-bottom: 16px;">Speaking</div>
+          <div class="big-number accent" style="font-size: 110px;">150</div>
+          <div class="label" style="color: var(--accent-gold); margin-top: 12px;">words / min</div>
+        </div>
+      </div>
+      <div style="text-align: center; margin-top: 40px;">
+        <span class="label accent">3.75× faster</span>
+      </div>
+    </div>
+
+    <!-- Slide 2: The Editing Tax — funnel compression -->
+    <div class="slide" data-chapter="0" style="--current-accent: var(--accent-gold);">
+      <div class="slide-headline" style="font-size: 36px; margin-bottom: 48px;">The Editing Tax</div>
+      <svg viewBox="0 0 780 300" width="780" height="300" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <!-- Left: wide block = full thought -->
+        <rect x="0" y="20" width="180" height="200" rx="6" stroke="#c8a45e" stroke-width="1.5" fill="rgba(200,164,94,0.04)"/>
+        <text x="90" y="56" text-anchor="middle" fill="#c8a45e" font-size="11" font-weight="400" letter-spacing="0.1em" font-family="'DM Mono', monospace">WHAT YOU'RE THINKING</text>
+        <!-- Density lines -->
+        <line x1="20" y1="82" x2="160" y2="82" stroke="#c8a45e" stroke-width="0.7" opacity="0.5"/>
+        <line x1="20" y1="94" x2="148" y2="94" stroke="#c8a45e" stroke-width="0.7" opacity="0.44"/>
+        <line x1="20" y1="106" x2="155" y2="106" stroke="#c8a45e" stroke-width="0.7" opacity="0.38"/>
+        <line x1="20" y1="118" x2="142" y2="118" stroke="#c8a45e" stroke-width="0.7" opacity="0.32"/>
+        <line x1="20" y1="130" x2="158" y2="130" stroke="#c8a45e" stroke-width="0.7" opacity="0.28"/>
+        <line x1="20" y1="142" x2="138" y2="142" stroke="#c8a45e" stroke-width="0.7" opacity="0.24"/>
+        <line x1="20" y1="154" x2="150" y2="154" stroke="#c8a45e" stroke-width="0.7" opacity="0.20"/>
+        <line x1="20" y1="166" x2="135" y2="166" stroke="#c8a45e" stroke-width="0.7" opacity="0.18"/>
+        <line x1="20" y1="178" x2="146" y2="178" stroke="#c8a45e" stroke-width="0.7" opacity="0.16"/>
+        <line x1="20" y1="190" x2="140" y2="190" stroke="#c8a45e" stroke-width="0.7" opacity="0.14"/>
+
+        <!-- Funnel shape — clean trapezoid narrowing right -->
+        <path d="M 200 20 L 350 80 L 350 160 L 200 220 Z" fill="rgba(255,255,255,0.01)" stroke="#4a473f" stroke-width="1"/>
+        <text x="262" y="128" text-anchor="middle" fill="#4a473f" font-size="10" font-weight="400" letter-spacing="0.08em" font-family="'DM Mono', monospace">KEYBOARD</text>
+
+        <!-- Narrow box = trimmed prompt -->
+        <rect x="370" y="90" width="160" height="60" rx="4" stroke="#4a473f" stroke-width="1" fill="rgba(255,255,255,0.02)"/>
+        <line x1="390" y1="114" x2="510" y2="114" stroke="#4a473f" stroke-width="0.7" opacity="0.35"/>
+        <line x1="390" y1="128" x2="496" y2="128" stroke="#4a473f" stroke-width="0.7" opacity="0.25"/>
+        <text x="450" y="162" text-anchor="middle" fill="#4a473f" font-size="10" font-weight="300" letter-spacing="0.05em" font-family="'DM Mono', monospace">2 TRIMMED SENTENCES</text>
+
+        <!-- Arrow -->
+        <line x1="550" y1="120" x2="596" y2="120" stroke="#4a473f" stroke-width="1"/>
+        <polygon points="596,116 604,120 596,124" fill="#4a473f"/>
+
+        <!-- AI box -->
+        <rect x="620" y="90" width="140" height="60" rx="4" stroke="#4a473f" stroke-width="1" fill="rgba(255,255,255,0.02)"/>
+        <text x="690" y="116" text-anchor="middle" fill="#8a857d" font-size="11" font-weight="400" letter-spacing="0.08em" font-family="'DM Mono', monospace">AI OUTPUT</text>
+        <text x="690" y="136" text-anchor="middle" fill="#4a473f" font-size="12" font-weight="300" font-family="'Hanken Grotesk', sans-serif">Generic</text>
+
+        <!-- Lost items drifting down from funnel -->
+        <text x="248" y="250" text-anchor="middle" fill="#c8a45e" font-size="16" font-weight="400" opacity="0.55" font-family="'Hanken Grotesk', sans-serif">context lost</text>
+        <text x="320" y="272" text-anchor="middle" fill="#c8a45e" font-size="16" font-weight="400" opacity="0.35" font-family="'Hanken Grotesk', sans-serif">intent lost</text>
+        <text x="270" y="294" text-anchor="middle" fill="#c8a45e" font-size="16" font-weight="400" opacity="0.2" font-family="'Hanken Grotesk', sans-serif">nuance lost</text>
+      </svg>
+    </div>
+
+    <!-- ═══════════ CH2: WHY THIS ISN'T OBVIOUS ═══════════ -->
+
+    <!-- Slide 4: The Real Barrier — pure typography, no diagram -->
+    <div class="slide" data-chapter="1" style="--current-accent: var(--accent-sage);">
+      <div style="margin-bottom: 56px; color: var(--text-muted); font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase; font-family: var(--font-mono);">The only barrier left</div>
+      <div class="slide-headline" style="font-size: 44px; margin-bottom: 56px; max-width: 600px; line-height: 1.25;">Talking to your computer<br>feels <em style="color: var(--accent-sage);">weird.</em></div>
+      <div style="display: flex; flex-direction: column; gap: 16px; margin-bottom: 48px;">
+        <div style="font-family: var(--font-body); font-weight: 300; font-size: 18px; color: var(--text-dim);">"What if someone hears me?"</div>
+        <div style="font-family: var(--font-body); font-weight: 300; font-size: 18px; color: var(--text-muted);">"I'll sound dumb."</div>
+        <div style="font-family: var(--font-body); font-weight: 300; font-size: 18px; color: var(--text-muted); opacity: 0.6;">"It's just… not how I work."</div>
+      </div>
+    </div>
+
+    <!-- Slide 5: 3-Day Curve — inset so circles don't clip -->
+    <div class="slide" data-chapter="1" style="--current-accent: var(--accent-sage);">
+      <div style="margin-bottom: 12px; color: var(--text-muted); font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase; font-family: var(--font-mono);">The adjustment period</div>
+      <div class="big-number" style="font-size: 140px; margin-bottom: 16px; color: var(--accent-sage);">3</div>
+      <div class="slide-headline" style="font-size: 28px; margin-bottom: 40px;">days</div>
+      <svg viewBox="0 0 560 110" width="560" height="110" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <line x1="40" y1="40" x2="520" y2="40" stroke="#4a473f" stroke-width="1"/>
+
+        <circle cx="40" cy="40" r="4" fill="#4a473f"/>
+        <text x="40" y="70" text-anchor="middle" fill="#4a473f" font-size="11" font-weight="300" font-family="'DM Mono', monospace">Day 1</text>
+        <text x="40" y="88" text-anchor="middle" fill="#4a473f" font-size="11" font-weight="300" font-family="'Hanken Grotesk', sans-serif">Awkward</text>
+
+        <circle cx="200" cy="40" r="4" fill="#8a857d"/>
+        <text x="200" y="70" text-anchor="middle" fill="#8a857d" font-size="11" font-weight="300" font-family="'DM Mono', monospace">Day 2</text>
+        <text x="200" y="88" text-anchor="middle" fill="#8a857d" font-size="11" font-weight="300" font-family="'Hanken Grotesk', sans-serif">Getting it</text>
+
+        <circle cx="360" cy="40" r="5" fill="#7d9a7e"/>
+        <text x="360" y="70" text-anchor="middle" fill="#7d9a7e" font-size="11" font-weight="300" font-family="'DM Mono', monospace">Day 3</text>
+        <text x="360" y="88" text-anchor="middle" fill="#7d9a7e" font-size="11" font-weight="300" font-family="'Hanken Grotesk', sans-serif">Natural</text>
+
+        <circle cx="520" cy="40" r="6" fill-opacity="0.3" fill="#7d9a7e" stroke="#7d9a7e" stroke-width="2"/>
+        <text x="520" y="70" text-anchor="middle" fill="#7d9a7e" font-size="11" font-weight="400" font-family="'DM Mono', monospace">Day 4+</text>
+        <text x="520" y="88" text-anchor="middle" fill="#ede8df" font-size="11" font-weight="400" font-family="'Hanken Grotesk', sans-serif">Won't go back</text>
+
+        <line x1="40" y1="40" x2="360" y2="40" stroke="#7d9a7e" stroke-width="2" opacity="0.5"/>
+      </svg>
+    </div>
+
+    <!-- ═══════════ CH3: THE TOOLS HAVE CHANGED ═══════════ -->
+
+    <!-- Slide 7: Old vs New — waveform visual -->
+    <div class="slide" data-chapter="2" style="--current-accent: var(--accent-steel);">
+      <div class="slide-headline" style="font-size: 32px; margin-bottom: 44px;">The tools are different now.</div>
+      <svg viewBox="0 0 720 260" width="720" height="260" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <!-- OLD -->
+        <text x="0" y="18" fill="#4a473f" font-size="11" font-weight="400" letter-spacing="0.12em" font-family="'DM Mono', monospace">OLD DICTATION</text>
+
+        <rect x="0" y="34" width="100" height="40" rx="3" fill="rgba(255,255,255,0.02)" stroke="rgba(255,255,255,0.06)" stroke-width="1"/>
+        <polyline points="12,54 20,44 28,60 36,48 44,58 52,46 60,56 68,50 76,58 84,52 90,54" stroke="#4a473f" stroke-width="1.5" fill="none"/>
+
+        <line x1="116" y1="54" x2="148" y2="54" stroke="#4a473f" stroke-width="1"/>
+        <polygon points="148,50 156,54 148,58" fill="#4a473f"/>
+
+        <rect x="170" y="34" width="480" height="40" rx="3" fill="rgba(255,255,255,0.02)" stroke="rgba(196,125,94,0.15)" stroke-width="1"/>
+        <text x="186" y="58" fill="#c47d5e" font-size="12" font-weight="400" font-family="'DM Mono', monospace">quarterly rev a new this companys doing good on forcasts</text>
+
+        <text x="170" y="96" fill="#4a473f" font-size="12" font-weight="300" font-family="'Hanken Grotesk', sans-serif">Wrong words · No punctuation · Manual cleanup required</text>
+
+        <line x1="0" y1="128" x2="650" y2="128" stroke="#4a473f" stroke-width="0.5" opacity="0.3"/>
+
+        <!-- NEW -->
+        <text x="0" y="160" fill="#6b8cae" font-size="11" font-weight="400" letter-spacing="0.12em" font-family="'DM Mono', monospace">AI-POWERED DICTATION</text>
+
+        <rect x="0" y="176" width="100" height="40" rx="3" fill="rgba(107,140,174,0.06)" stroke="rgba(107,140,174,0.2)" stroke-width="1"/>
+        <polyline points="12,196 20,186 28,202 36,190 44,200 52,188 60,198 68,192 76,200 84,194 90,196" stroke="#6b8cae" stroke-width="1.5" fill="none"/>
+
+        <line x1="116" y1="196" x2="148" y2="196" stroke="#6b8cae" stroke-width="1"/>
+        <polygon points="148,192 156,196 148,200" fill="#6b8cae"/>
+
+        <rect x="170" y="176" width="480" height="40" rx="3" fill="rgba(107,140,174,0.06)" stroke="rgba(107,140,174,0.2)" stroke-width="1"/>
+        <text x="186" y="200" fill="#ede8df" font-size="12" font-weight="400" font-family="'DM Mono', monospace">Quarterly revenue — this company's doing well on forecasts.</text>
+
+        <text x="170" y="238" fill="#6b8cae" font-size="12" font-weight="400" font-family="'Hanken Grotesk', sans-serif">Understands intent · Auto-punctuation · Adapts to context</text>
+      </svg>
+    </div>
+
+    <!-- Slide 8: Landscape + logos -->
+    <div class="slide" data-chapter="2" style="--current-accent: var(--accent-steel);">
+      <div class="slide-headline" style="font-size: 32px; margin-bottom: 14px;">Everyone is building this in.</div>
+      <div class="thin-rule" style="background: var(--accent-steel); opacity: 0.4;"></div>
+      <div class="slide-subhead" style="margin-bottom: 44px;">Standalone tools, plus native voice built right into the AI platforms.</div>
+
+      <div class="logo-grid">
+        <div class="logo-group">
+          <div class="logo-group-label" style="color: var(--accent-steel);">Standalone</div>
+          <div class="logo-row">
+            <div class="logo-item">
+              <div class="logo-placeholder">
+                <img src="wisprflow.png" alt="Wispr Flow">
+              </div>
+              <div class="logo-label">Wispr Flow</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="logo-divider"></div>
+
+        <div class="logo-group">
+          <div class="logo-group-label" style="color: var(--accent-steel);">Native Voice</div>
+          <div class="logo-row">
+            <div class="logo-item">
+              <div class="logo-placeholder">
+                <img src="chatgpt.png" alt="ChatGPT">
+              </div>
+              <div class="logo-label">ChatGPT</div>
+            </div>
+            <div class="logo-item">
+              <div class="logo-placeholder">
+                <img src="claude.png" alt="Claude">
+              </div>
+              <div class="logo-label">Claude</div>
+            </div>
+            <div class="logo-item">
+              <div class="logo-placeholder">
+                <img src="gemini.png" alt="Gemini">
+              </div>
+              <div class="logo-label">Gemini</div>
+            </div>
+            <div class="logo-item">
+              <div class="logo-placeholder">
+                <img src="grok.png" alt="Grok">
+              </div>
+              <div class="logo-label">Grok</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══════════ CH4: TACTICAL PLAYBOOK ═══════════ -->
+
+    <!-- Slide 9: Chunk-and-paste (Tactic 01) -->
+    <div class="slide" data-chapter="3" style="--current-accent: var(--accent-terra);">
+      <div class="label" style="color: var(--accent-terra); margin-bottom: 12px;">Tactic 01</div>
+      <div class="slide-headline" style="font-size: 32px; margin-bottom: 36px;">Talk in chunks. Capture all day.<br>Paste into AI.</div>
+      <svg viewBox="0 0 740 200" width="740" height="200" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <line x1="0" y1="30" x2="480" y2="30" stroke="#4a473f" stroke-width="1"/>
+        <text x="0" y="16" fill="#4a473f" font-size="10" letter-spacing="0.08em" font-family="'DM Mono', monospace">THROUGHOUT YOUR DAY — 30–60 SEC EACH</text>
+
+        <rect x="20" y="50" width="80" height="36" rx="3" fill="rgba(196,125,94,0.08)" stroke="rgba(196,125,94,0.2)" stroke-width="1"/>
+        <text x="60" y="72" text-anchor="middle" fill="#c47d5e" font-size="10" font-family="'DM Mono', monospace">9:15 AM</text>
+
+        <rect x="140" y="50" width="80" height="36" rx="3" fill="rgba(196,125,94,0.08)" stroke="rgba(196,125,94,0.2)" stroke-width="1"/>
+        <text x="180" y="72" text-anchor="middle" fill="#c47d5e" font-size="10" font-family="'DM Mono', monospace">11:40 AM</text>
+
+        <rect x="260" y="50" width="80" height="36" rx="3" fill="rgba(196,125,94,0.08)" stroke="rgba(196,125,94,0.2)" stroke-width="1"/>
+        <text x="300" y="72" text-anchor="middle" fill="#c47d5e" font-size="10" font-family="'DM Mono', monospace">2:05 PM</text>
+
+        <rect x="380" y="50" width="80" height="36" rx="3" fill="rgba(196,125,94,0.08)" stroke="rgba(196,125,94,0.2)" stroke-width="1"/>
+        <text x="420" y="72" text-anchor="middle" fill="#c47d5e" font-size="10" font-family="'DM Mono', monospace">4:30 PM</text>
+
+        <line x1="240" y1="104" x2="240" y2="128" stroke="#c47d5e" stroke-width="1"/>
+        <polygon points="236,128 240,137 244,128" fill="#c47d5e"/>
+        <text x="260" y="122" fill="#4a473f" font-size="10" letter-spacing="0.05em" font-family="'DM Mono', monospace">COPY + PASTE</text>
+
+        <rect x="140" y="148" width="260" height="44" rx="4" stroke="#c47d5e" stroke-width="1.5" fill="rgba(196,125,94,0.05)"/>
+        <text x="270" y="168" text-anchor="middle" fill="#ede8df" font-size="13" font-weight="400" font-family="'Hanken Grotesk', sans-serif">Claude / ChatGPT</text>
+        <text x="270" y="185" text-anchor="middle" fill="#c47d5e" font-size="11" font-weight="300" font-family="'DM Mono', monospace">"Pull this together into…"</text>
+
+        <line x1="420" y1="170" x2="480" y2="170" stroke="#c47d5e" stroke-width="1"/>
+        <polygon points="480,166 492,170 480,174" fill="#c47d5e"/>
+        <rect x="506" y="148" width="180" height="44" rx="4" fill="rgba(196,125,94,0.1)" stroke="rgba(196,125,94,0.25)" stroke-width="1"/>
+        <text x="596" y="174" text-anchor="middle" fill="#ede8df" font-size="13" font-weight="400" font-family="'Hanken Grotesk', sans-serif">Polished output</text>
+      </svg>
+    </div>
+
+    <!-- Slide 10: Give AI a Job (Tactic 02) -->
+    <div class="slide" data-chapter="3" style="--current-accent: var(--accent-terra);">
+      <div class="label" style="color: var(--accent-terra); margin-bottom: 12px;">Tactic 02</div>
+      <div class="slide-headline" style="font-size: 32px; margin-bottom: 32px;">Give the AI a job <em>before</em> you talk.</div>
+      <div class="prompt-block">
+        <span class="prompt-highlight">I'm going to ramble about my thoughts on</span> <span class="prompt-swap">[this client situation]</span>. <span class="prompt-highlight">When I'm done, I want you to turn this into</span> <span class="prompt-swap">[a professional follow-up email]</span>.
+      </div>
+    </div>
+
+    <!-- Slide 11: AI Interviews (Tactic 03) -->
+    <div class="slide" data-chapter="3" style="--current-accent: var(--accent-terra);">
+      <div class="label" style="color: var(--accent-terra); margin-bottom: 12px;">Tactic 03</div>
+      <div class="slide-headline" style="font-size: 32px; margin-bottom: 36px;">Speak your answers<br>in AI interviews.</div>
+      <svg viewBox="0 0 600 200" width="600" height="200" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <rect x="0" y="0" width="260" height="40" rx="3" fill="rgba(255,255,255,0.03)" stroke="rgba(255,255,255,0.08)" stroke-width="1"/>
+        <text x="16" y="24" fill="#8a857d" font-size="12" font-family="'DM Mono', monospace">AI asks question 1</text>
+
+        <rect x="280" y="0" width="130" height="40" rx="3" fill="rgba(255,255,255,0.02)" stroke="rgba(255,255,255,0.06)" stroke-width="1" stroke-dasharray="4,3"/>
+        <text x="345" y="24" text-anchor="middle" fill="#4a473f" font-size="11" font-family="'DM Mono', monospace">typed: 2 lines</text>
+
+        <rect x="430" y="0" width="160" height="40" rx="3" fill="rgba(196,125,94,0.08)" stroke="rgba(196,125,94,0.2)" stroke-width="1"/>
+        <text x="510" y="24" text-anchor="middle" fill="#c47d5e" font-size="11" font-family="'DM Mono', monospace">spoken: 30–45s</text>
+
+        <line x1="140" y1="48" x2="140" y2="68" stroke="#4a473f" stroke-width="1"/>
+        <polygon points="136,68 140,76 144,68" fill="#4a473f"/>
+
+        <rect x="0" y="80" width="260" height="40" rx="3" fill="rgba(255,255,255,0.03)" stroke="rgba(255,255,255,0.08)" stroke-width="1"/>
+        <text x="16" y="104" fill="#8a857d" font-size="12" font-family="'DM Mono', monospace">AI asks smarter question 2</text>
+
+        <rect x="280" y="80" width="130" height="40" rx="3" fill="rgba(255,255,255,0.02)" stroke="rgba(255,255,255,0.06)" stroke-width="1" stroke-dasharray="4,3"/>
+        <text x="345" y="104" text-anchor="middle" fill="#4a473f" font-size="11" font-family="'DM Mono', monospace">typed: 2 lines</text>
+
+        <rect x="430" y="80" width="160" height="40" rx="3" fill="rgba(196,125,94,0.08)" stroke="rgba(196,125,94,0.2)" stroke-width="1"/>
+        <text x="510" y="104" text-anchor="middle" fill="#c47d5e" font-size="11" font-family="'DM Mono', monospace">spoken: 30–45s</text>
+
+        <line x1="140" y1="128" x2="140" y2="148" stroke="#4a473f" stroke-width="1"/>
+        <polygon points="136,148 140,156 144,148" fill="#4a473f"/>
+
+        <rect x="0" y="160" width="260" height="40" rx="3" fill="rgba(255,255,255,0.03)" stroke="rgba(255,255,255,0.08)" stroke-width="1"/>
+        <text x="16" y="184" fill="#8a857d" font-size="12" font-family="'DM Mono', monospace">AI asks even smarter question 3</text>
+      </svg>
+    </div>
+
+    <!-- ═══════════ CH5: THE FOUNDATION ═══════════ -->
+
+    <!-- Slide 13: Multiplier -->
+    <div class="slide" data-chapter="4" style="--current-accent: var(--accent-lavender);">
+      <div class="slide-headline" style="font-size: 36px; margin-bottom: 14px;">Dictation is a multiplier.</div>
+      <div class="thin-rule" style="background: var(--accent-lavender); opacity: 0.4;"></div>
+      <div style="height: 24px;"></div>
+      <div class="multiplier-grid">
+        <div class="multiplier-item">
+          <div class="mi-label">Prompting</div>
+          <div class="mi-boost">richer</div>
+        </div>
+        <div class="multiplier-item">
+          <div class="mi-label">Context</div>
+          <div class="mi-boost">deeper</div>
+        </div>
+        <div class="multiplier-item">
+          <div class="mi-label">Workflows</div>
+          <div class="mi-boost">faster</div>
+        </div>
+        <div class="multiplier-item">
+          <div class="mi-label">Agents</div>
+          <div class="mi-boost">smarter</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Slide 14: The Real Bottleneck -->
+    <div class="slide" data-chapter="4" style="--current-accent: var(--accent-lavender);">
+      <svg viewBox="0 0 700 340" width="700" height="340" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <text x="350" y="24" text-anchor="middle" fill="#ede8df" font-size="28" font-weight="400" font-family="'Bodoni Moda', serif">The bottleneck was never the AI.</text>
+
+        <circle cx="100" cy="170" r="68" stroke="#9b8ec4" stroke-width="1.5" fill="rgba(155,142,196,0.04)"/>
+        <text x="100" y="164" text-anchor="middle" fill="#ede8df" font-size="16" font-weight="400" font-family="'Bodoni Moda', serif">Your</text>
+        <text x="100" y="186" text-anchor="middle" fill="#ede8df" font-size="16" font-weight="400" font-family="'Bodoni Moda', serif">Thinking</text>
+
+        <rect x="210" y="120" width="260" height="100" rx="4" stroke="#9b8ec4" stroke-width="1" stroke-dasharray="6,4" fill="rgba(155,142,196,0.03)"/>
+        <text x="340" y="160" text-anchor="middle" fill="#9b8ec4" font-size="13" font-weight="500" letter-spacing="0.1em" font-family="'DM Mono', monospace">THE GAP</text>
+        <text x="340" y="185" text-anchor="middle" fill="#8a857d" font-size="13" font-weight="300" font-family="'Hanken Grotesk', sans-serif">This was always the bottleneck</text>
+
+        <line x1="210" y1="260" x2="470" y2="260" stroke="#9b8ec4" stroke-width="2" opacity="0.7"/>
+        <text x="340" y="285" text-anchor="middle" fill="#9b8ec4" font-size="12" font-weight="400" letter-spacing="0.08em" font-family="'DM Mono', monospace">DICTATION CLOSES THIS</text>
+
+        <circle cx="574" cy="170" r="68" stroke="rgba(255,255,255,0.15)" stroke-width="1.5" fill="rgba(255,255,255,0.02)"/>
+        <text x="574" y="174" text-anchor="middle" fill="#8a857d" font-size="16" font-weight="400" font-family="'Bodoni Moda', serif">AI</text>
+
+        <line x1="172" y1="170" x2="206" y2="170" stroke="#4a473f" stroke-width="1"/>
+        <line x1="474" y1="170" x2="498" y2="170" stroke="#4a473f" stroke-width="1"/>
+        <polygon points="498,166 506,170 498,174" fill="#4a473f"/>
+      </svg>
+    </div>
+
+    <!-- ═══════════ RECAP ═══════════ -->
+
+    <div class="slide" data-chapter="5" style="--current-accent: var(--accent-recap);" id="recapSlide">
+      <div class="label" style="color: var(--accent-recap); margin-bottom: 24px;">Recap</div>
+      <div id="recapItems">
+        <div class="recap-item">
+          <div class="recap-number">01</div>
+          <div class="recap-text">Typing compresses your thinking (Editing Tax).</div>
+        </div>
+        <div class="recap-item">
+          <div class="recap-number">02</div>
+          <div class="recap-text">Talk in 30–60 second chunks. Capture throughout the day.</div>
+        </div>
+        <div class="recap-item">
+          <div class="recap-number">03</div>
+          <div class="recap-text">Give the AI a job before you start your brain dump.</div>
+        </div>
+        <div class="recap-item">
+          <div class="recap-number">04</div>
+          <div class="recap-text">Speak during AI interviews.</div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+(function() {
+  const chapters = [
+    { name: 'The Editing Tax', slides: [0, 1] },
+    { name: "Why This Isn't Obvious", slides: [2, 3] },
+    { name: 'The Tools Have Changed', slides: [4, 5] },
+    { name: 'Tactical Playbook', slides: [6, 7, 8] },
+    { name: 'The Foundation', slides: [9, 10] },
+    { name: 'Recap', slides: [11] }
+  ];
+
+  const slides = document.querySelectorAll('.slide');
+  const totalSlides = slides.length;
+  let currentSlide = 0;
+
+  const recapSlideIndex = 11;
+  let recapStep = -1;
+  const recapItems = document.querySelectorAll('.recap-item');
+  const totalRecapItems = recapItems.length;
+
+  const navInner = document.getElementById('chapterNav');
+  chapters.forEach((ch, i) => {
+    const item = document.createElement('div');
+    item.className = 'chapter-item';
+    item.dataset.chapter = i;
+    item.innerHTML = '<div class="chapter-dot"></div><div class="chapter-label">' + ch.name + '</div>';
+    item.addEventListener('click', () => goToSlide(ch.slides[0]));
+    navInner.appendChild(item);
+  });
+
+  function getChapterIndex(slideIdx) {
+    for (let i = 0; i < chapters.length; i++) {
+      if (chapters[i].slides.includes(slideIdx)) return i;
+    }
+    return 0;
+  }
+
+  function updateNav() {
+    const cc = getChapterIndex(currentSlide);
+    const items = document.querySelectorAll('.chapter-item');
+    items.forEach((item, i) => {
+      item.classList.remove('active', 'visited');
+      if (i === cc) item.classList.add('active');
+      else if (i < cc) item.classList.add('visited');
+    });
+
+    requestAnimationFrame(() => {
+      const dots = document.querySelectorAll('.chapter-dot');
+      const fill = document.getElementById('navTrackFill');
+      if (dots.length > 0 && cc >= 0) {
+        const first = dots[0];
+        const active = dots[cc];
+        const pr = navInner.getBoundingClientRect();
+        const fr = first.getBoundingClientRect();
+        const ar = active.getBoundingClientRect();
+        const top = fr.top + fr.height / 2 - pr.top;
+        const h = ar.top + ar.height / 2 - (fr.top + fr.height / 2);
+        fill.style.top = top + 'px';
+        fill.style.height = Math.max(0, h) + 'px';
+      }
+    });
+  }
+
+  function updateCounter() {
+    document.getElementById('slideCounter').textContent = (currentSlide + 1) + ' / ' + totalSlides;
+  }
+
+  function updateRecap() {
+    recapItems.forEach((item, i) => {
+      item.classList.remove('revealed', 'current');
+      if (i <= recapStep) item.classList.add('revealed');
+      if (i === recapStep) item.classList.add('current');
+    });
+  }
+
+  function goToSlide(idx) {
+    if (idx < 0 || idx >= totalSlides) return;
+    slides[currentSlide].classList.remove('active');
+    currentSlide = idx;
+    slides[currentSlide].classList.add('active');
+    if (currentSlide === recapSlideIndex) { recapStep = -1; updateRecap(); }
+    updateNav();
+    updateCounter();
+  }
+
+  function nextSlide() {
+    if (currentSlide === recapSlideIndex && recapStep < totalRecapItems - 1) { recapStep++; updateRecap(); return; }
+    if (currentSlide < totalSlides - 1) goToSlide(currentSlide + 1);
+  }
+
+  function prevSlide() {
+    if (currentSlide === recapSlideIndex && recapStep >= 0) { recapStep--; updateRecap(); return; }
+    if (currentSlide > 0) goToSlide(currentSlide - 1);
+  }
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowRight' || e.key === 'ArrowDown') { e.preventDefault(); nextSlide(); }
+    else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') { e.preventDefault(); prevSlide(); }
+  });
+
+  slides[0].classList.add('active');
+  updateNav();
+  updateCounter();
+})();
+</script>
+</body>
+</html>
